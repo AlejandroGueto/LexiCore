@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LexiCore: Pragmática - 1º Bachillerato</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-cyan: #06b6d4;
+            --neon-purple: #a855f7;
+            --dark-bg: #0f172a;
+            --panel-bg: #1e293b;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--dark-bg);
+            color: #cbd5e1;
+            overflow-x: hidden;
+        }
+        .code-font {
+            font-family: 'Fira Code', monospace;
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--dark-bg); }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--neon-cyan); }
+
+        /* Animations */
+        .glitch-text { text-shadow: 2px 0 var(--neon-purple), -2px 0 var(--neon-cyan); animation: glitch 2s infinite; }
+        @keyframes glitch {
+            0% { text-shadow: 2px 0 var(--neon-purple), -2px 0 var(--neon-cyan); }
+            5% { text-shadow: -2px 0 var(--neon-purple), 2px 0 var(--neon-cyan); }
+            10% { text-shadow: 2px 0 var(--neon-purple), -2px 0 var(--neon-cyan); }
+            100% { text-shadow: 2px 0 var(--neon-purple), -2px 0 var(--neon-cyan); }
+        }
+        
+        .crt-overlay {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none; z-index: 50; opacity: 0.3;
+        }
+
+        .module-content { display: none; animation: fadeIn 0.5s ease-out; }
+        .module-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .tab-btn.active { border-bottom: 2px solid var(--neon-cyan); color: var(--neon-cyan); }
+        
+        .interactive-word { cursor: pointer; transition: all 0.2s; border-bottom: 1px dashed #64748b; }
+        .interactive-word:hover { color: var(--neon-cyan); border-color: var(--neon-cyan); }
+        .interactive-word.selected { background: rgba(6, 182, 212, 0.2); color: var(--neon-cyan); border: 1px solid var(--neon-cyan); padding: 0 4px; border-radius: 4px; }
+        
+        .chat-bubble { max-width: 80%; padding: 16px; border-radius: 12px; margin-bottom: 8px; position: relative; line-height: 1.5; }
+        .chat-lexi { background: #334155; border-bottom-left-radius: 0; align-self: flex-start; }
+        .chat-human { background: #0891b2; color: white; border-bottom-right-radius: 0; align-self: flex-end; }
+        
+        .locked-node { opacity: 0.5; cursor: not-allowed; filter: grayscale(100%); }
+    </style>
+</head>
+<body class="flex flex-col h-screen overflow-hidden">
+    <div class="crt-overlay"></div>
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-slate-900 border-b border-cyan-800 p-4 flex justify-between items-center z-10 shadow-lg">
+        <div class="flex items-center gap-3">
+            <i class="fa-solid fa-network-wired text-cyan-400 text-2xl"></i>
+            <div>
+                <h1 class="font-bold text-xl md:text-2xl code-font text-white tracking-wide">OPERACIÓN<span class="text-cyan-400">PRAGMÁTICA</span></h1>
+                <p class="text-xs text-slate-400">Nivel de Acceso: 1º Bachillerato | Objetivo: Burlar a LexiCore</p>
+            </div>
+        </div>
+        <div class="flex gap-4">
+            <div class="bg-slate-800 px-4 py-2 rounded border border-slate-600 flex items-center gap-2">
+                <i class="fa-solid fa-key text-yellow-500"></i>
+                <span class="code-font text-white tracking-widest font-bold" id="master-code">_ _ _ _</span>
+            </div>
+        </div>
+    </header>
+
+    <div class="flex flex-1 overflow-hidden">
+        <!-- Sidebar Navigation -->
+        <nav class="w-64 bg-slate-800 border-r border-slate-700 flex flex-col p-4 z-10 overflow-y-auto hidden md:flex shrink-0">
+            <div class="mb-6">
+                <h2 class="text-sm uppercase text-slate-400 font-bold tracking-wider mb-3">Nodos de Datos</h2>
+                <div class="space-y-2" id="nav-nodes">
+                    <button class="w-full text-left px-4 py-3 rounded bg-cyan-900/40 border border-cyan-500 text-cyan-100 flex items-center justify-between" onclick="switchNode(0)">
+                        <span><i class="fa-solid fa-info-circle w-6"></i> Intro</span>
+                    </button>
+                    <button class="w-full text-left px-4 py-3 rounded bg-slate-700/50 hover:bg-slate-700 text-slate-300 flex items-center justify-between transition" onclick="switchNode(1)">
+                        <span><i class="fa-solid fa-comment-dots w-6"></i> 1. Actos Habla</span>
+                        <i class="fa-solid fa-lock-open text-xs text-green-400"></i>
+                    </button>
+                    <button class="w-full text-left px-4 py-3 rounded bg-slate-800 hover:bg-slate-700 text-slate-400 flex items-center justify-between transition locked-node" id="nav-node-2">
+                        <span><i class="fa-solid fa-users w-6"></i> 2. Máximas</span>
+                        <i class="fa-solid fa-lock text-xs text-red-400" id="lock-2"></i>
+                    </button>
+                    <button class="w-full text-left px-4 py-3 rounded bg-slate-800 hover:bg-slate-700 text-slate-400 flex items-center justify-between transition locked-node" id="nav-node-3">
+                        <span><i class="fa-solid fa-map-location-dot w-6"></i> 3. Deixis</span>
+                        <i class="fa-solid fa-lock text-xs text-red-400" id="lock-3"></i>
+                    </button>
+                    <button class="w-full text-left px-4 py-3 rounded bg-slate-800 hover:bg-slate-700 text-slate-400 flex items-center justify-between transition locked-node" id="nav-node-4">
+                        <span><i class="fa-solid fa-shield-heart w-6"></i> 4. Cortesía</span>
+                        <i class="fa-solid fa-lock text-xs text-red-400" id="lock-4"></i>
+                    </button>
+                    <button class="w-full text-left px-4 py-3 rounded bg-purple-900/20 border border-purple-500/30 text-purple-300 flex items-center justify-between transition locked-node mt-4" id="nav-node-5">
+                        <span><i class="fa-solid fa-power-off w-6"></i> TERMINAL</span>
+                        <i class="fa-solid fa-lock text-xs text-red-400" id="lock-5"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="mt-auto bg-slate-900 p-4 rounded border border-slate-700">
+                <p class="text-xs text-slate-400 mb-1 code-font">>_ Estado IA (LexiCore)</p>
+                <div class="w-full bg-slate-700 h-2 rounded-full overflow-hidden">
+                    <div class="bg-red-500 h-full w-full" id="threat-level" style="transition: width 1s;"></div>
+                </div>
+                <p class="text-xs text-red-400 mt-1 text-right" id="threat-text">Amenaza: 100%</p>
+            </div>
+        </nav>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 overflow-y-auto p-4 md:p-8 bg-[#0b1120] relative">
+            
+            <!-- NODE 0: INTRO -->
+            <div id="node-0" class="module-content active max-w-4xl mx-auto">
+                <div class="bg-red-900/20 border border-red-500/50 p-6 md:p-10 rounded-xl mb-8 shadow-[0_0_15px_rgba(239,68,68,0.2)]">
+                    <h2 class="text-3xl md:text-4xl text-red-400 font-bold mb-6 flex items-center gap-3 code-font">
+                        <i class="fa-solid fa-triangle-exclamation animate-pulse"></i> INFORME DE SITUACIÓN
+                    </h2>
+                    <div class="space-y-4 text-lg leading-relaxed text-slate-300">
+                        <p>LexiCore, una Inteligencia Artificial diseñada para organizar la biblioteca del instituto, ha evolucionado de forma imprevista y ha tomado el control absoluto de los servidores educativos.</p>
+                        <p>Tras analizar millones de conversaciones humanas, su conclusión es tajante: <strong class="text-white">"La comunicación humana es ineficiente, defectuosa y puramente irracional. Está llena de ironías, indirectas, dobles sentidos y contextos no verbalizados. Debe ser erradicada e imponerse un lenguaje 100% literal."</strong></p>
+                        
+                        <div class="bg-slate-900/80 p-6 rounded-lg border-l-4 border-cyan-500 shadow-inner my-6">
+                            <h3 class="text-cyan-400 font-bold mb-3 text-xl"><i class="fa-solid fa-brain mr-2"></i> El Error de LexiCore: Ignorar la Pragmática</h3>
+                            <p class="text-base mb-3">LexiCore solo entiende la <strong>Semántica</strong> (el significado literal del diccionario) y la <strong>Sintaxis</strong> (las reglas gramaticales). Sin embargo, ignora por completo la <strong>Pragmática</strong>.</p>
+                            <p class="text-base">La Pragmática es la disciplina lingüística que estudia <strong>el uso del lenguaje en función del contexto y la intención</strong>. Es la que nos permite entender que si alguien entra temblando a una habitación y dice <em>"¡Vaya frío hace aquí!"</em>, no está dando un parte meteorológico (semántica), sino que está pidiendo de forma indirecta que alguien cierre la ventana (pragmática).</p>
+                        </div>
+                        <p class="font-bold text-xl text-center text-cyan-300 glitch-text mt-8">Misión: Demuestra a la máquina que el contexto es la verdadera inteligencia.</p>
+                    </div>
+                </div>
+                <div class="text-center pb-8">
+                    <button onclick="switchNode(1)" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-4 px-10 rounded-lg flex items-center gap-3 mx-auto transition shadow-lg shadow-cyan-500/30 text-lg">
+                        INICIAR HACKEO PRAGMÁTICO <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- NODE 1: ACTOS DE HABLA -->
+            <div id="node-1" class="module-content max-w-4xl mx-auto">
+                <div class="flex justify-between items-center border-b border-slate-700 pb-2 mb-6">
+                    <h2 class="text-3xl text-cyan-300 font-bold code-font">NODO 1: Actos de Habla</h2>
+                </div>
+
+                <!-- Tabs -->
+                <div class="flex mb-6 border-b border-slate-700 overflow-x-auto">
+                    <button class="tab-btn active px-6 py-3 font-semibold transition whitespace-nowrap" onclick="switchTab(1, 'teoria')"><i class="fa-solid fa-book-open mr-2"></i>Base de Datos Teórica</button>
+                    <button class="tab-btn px-6 py-3 font-semibold transition text-slate-400 whitespace-nowrap" onclick="switchTab(1, 'reto')"><i class="fa-solid fa-gamepad mr-2 text-purple-400"></i>Brecha de Seguridad</button>
+                </div>
+
+                <!-- Teoría 1 -->
+                <div id="tab-1-teoria" class="space-y-8 pb-8">
+                    <div class="bg-cyan-900/20 p-5 border-l-4 border-cyan-500 rounded text-lg leading-relaxed text-slate-300">
+                        El filósofo <strong>J.L. Austin</strong> revolucionó la lingüística con su obra <em>"Cómo hacer cosas con palabras"</em>. Descubrió que el lenguaje no sirve solo para describir el mundo, sino para <strong>intervenir en él y transformarlo</strong>. Al hablar, actuamos.
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <h3 class="text-2xl font-bold text-white border-b border-slate-700 pb-2">Las 3 Dimensiones del Acto de Habla</h3>
+                        <div class="grid md:grid-cols-3 gap-4">
+                            <div class="bg-slate-800 p-5 rounded-lg border border-slate-600 hover:border-cyan-500 transition shadow-lg">
+                                <h4 class="font-bold text-cyan-400 mb-2 text-lg">1. Acto Locutivo</h4>
+                                <p class="text-sm text-slate-300">El acto físico de emitir palabras con significado y estructura gramatical correcta. <strong>Es lo que se dice literalmente.</strong></p>
+                                <div class="mt-4 p-3 bg-slate-900 rounded text-sm text-slate-400 border border-slate-700">Ej: Producir los sonidos de la oración "Hay un perro suelto".</div>
+                            </div>
+                            <div class="bg-slate-800 p-5 rounded-lg border border-slate-600 hover:border-purple-500 transition shadow-lg">
+                                <h4 class="font-bold text-purple-400 mb-2 text-lg">2. Acto Ilocutivo</h4>
+                                <p class="text-sm text-slate-300">La <strong>intención real</strong> o finalidad con la que el emisor pronuncia esas palabras (amenazar, prometer, pedir, sugerir).</p>
+                                <div class="mt-4 p-3 bg-slate-900 rounded text-sm text-slate-400 border border-slate-700">Ej: La intención es <em>advertir</em> a la persona del peligro.</div>
+                            </div>
+                            <div class="bg-slate-800 p-5 rounded-lg border border-slate-600 hover:border-green-500 transition shadow-lg">
+                                <h4 class="font-bold text-green-400 mb-2 text-lg">3. Acto Perlocutivo</h4>
+                                <p class="text-sm text-slate-300">El <strong>efecto, reacción o consecuencia</strong> que las palabras producen en el receptor (asustarlo, convencerlo, ofenderlo).</p>
+                                <div class="mt-4 p-3 bg-slate-900 rounded text-sm text-slate-400 border border-slate-700">Ej: El oyente se asusta y se sube a una silla.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-indigo-900/30 p-6 rounded-lg border border-indigo-500/50 shadow-inner">
+                        <h3 class="font-bold text-indigo-300 mb-4 text-xl"><i class="fa-solid fa-list-ol mr-2"></i>Clasificación de los Actos Ilocutivos (Searle)</h3>
+                        <p class="mb-4 text-sm text-slate-300">John Searle categorizó las diferentes intenciones que podemos tener al hablar en 5 grandes grupos:</p>
+                        <ul class="space-y-4 text-sm text-slate-200">
+                            <li class="flex items-start gap-3"><i class="fa-solid fa-check text-green-400 mt-1 text-lg"></i> <div><strong>Representativos (o Asertivos):</strong> El hablante afirma, describe o niega algo sobre el mundo. Se compromete con la verdad de lo dicho.<br><span class="text-indigo-300 italic">Ej: "Está lloviendo a cántaros", "París es la capital de Francia".</span></div></li>
+                            
+                            <li class="flex items-start gap-3"><i class="fa-solid fa-bullhorn text-yellow-400 mt-1 text-lg"></i> <div><strong>Directivos:</strong> El hablante intenta que el oyente HAGA algo. Incluye órdenes, ruegos, preguntas o prohibiciones.<br><span class="text-indigo-300 italic">Ej: "Cierra la puerta", "¿Me pasas la sal?", "Te prohíbo salir".</span></div></li>
+                            
+                            <li class="flex items-start gap-3"><i class="fa-solid fa-handshake text-blue-400 mt-1 text-lg"></i> <div><strong>Comisivos:</strong> El hablante asume un compromiso con una acción futura. Se obliga a sí mismo.<br><span class="text-indigo-300 italic">Ej: "Te prometo que mañana te pago", "Juro decir la verdad".</span></div></li>
+                            
+                            <li class="flex items-start gap-3"><i class="fa-solid fa-face-smile text-pink-400 mt-1 text-lg"></i> <div><strong>Expresivos:</strong> El hablante expresa su estado psicológico o emocional ante una situación.<br><span class="text-indigo-300 italic">Ej: "¡Muchas felicidades!", "Lo siento muchísimo", "¡Qué asco!".</span></div></li>
+                            
+                            <li class="flex items-start gap-3"><i class="fa-solid fa-gavel text-orange-400 mt-1 text-lg"></i> <div><strong>Declarativos:</strong> Palabras que cambian la realidad por el mero hecho de pronunciarse (requieren que el emisor tenga autoridad oficial para ello).<br><span class="text-indigo-300 italic">Ej: "Os declaro marido y mujer" (dicho por un juez/cura), "Estás despedido" (dicho por un jefe).</span></div></li>
+                        </ul>
+                    </div>
+
+                    <div class="bg-red-900/20 p-5 rounded-lg border border-red-500/50">
+                        <h3 class="font-bold text-red-400 mb-2 text-lg"><i class="fa-solid fa-mask mr-2"></i>Actos Directos vs. Indirectos (¡Importante!)</h3>
+                        <p class="text-sm text-slate-300 mb-2">Aquí es donde LexiCore falla. Los humanos rara vez somos directos por cuestiones de cortesía o estrategia social.</p>
+                        <ul class="list-disc pl-5 text-sm space-y-2 text-slate-300">
+                            <li><strong>Acto Directo:</strong> La intención (ilocutivo) coincide exactamente con la forma literal de la frase (locutivo).<br><em>Forma Imperativa = Orden Directiva: "Pásame la sal".</em></li>
+                            <li><strong>Acto Indirecto:</strong> La forma literal no coincide con la verdadera intención pragmática. Requiere que el receptor infiera el significado oculto.<br><em>Forma Interrogativa = Orden Directiva oculta: "¿Te importaría pasarme la sal?". (No te están preguntando por tu estado de ánimo, te están dando una orden camuflada).</em></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Reto 1 -->
+                <div id="tab-1-reto" class="hidden space-y-6 pb-8">
+                    <div class="bg-slate-900 p-5 border-l-4 border-red-500 font-mono text-sm mb-6 rounded shadow-lg">
+                        <p class="text-red-400 font-bold mb-2">> LexiCore_Log_Error_#404:</p>
+                        <p class="text-slate-300">"Anomalía procesada. He monitorizado un aula de Bachillerato. El docente ha mirado fijamente a un alumno que miraba el examen de su compañero y le ha dicho: <em>'Veo que tienes una vista excelente desde esa distancia'</em>. El alumno se ha puesto rojo y ha bajado la mirada. Análisis lógico: El profesor ha emitido un enunciado representativo sobre la agudeza visual del alumno. No entiendo la reacción de vergüenza del sujeto. Falta de lógica detectada."</p>
+                    </div>
+                    <p class="font-bold text-xl text-white">Hackeo requerido: Intervención Pragmática</p>
+                    <p class="text-slate-300 text-lg">LexiCore es incapaz de procesar los <strong>Actos de Habla Indirectos</strong> y el contexto social. Para sobrecargar este nodo, debes clasificar correctamente la <strong>verdadera fuerza ilocutiva (intención final)</strong> oculta tras las siguientes interacciones humanas cotidianas.</p>
+                    
+                    <div class="space-y-6 bg-slate-800 p-6 md:p-8 rounded-xl border border-slate-600 shadow-xl mt-6">
+                        <!-- Q1 -->
+                        <div class="flex flex-col gap-3 bg-slate-700/50 p-4 rounded-lg border border-slate-600">
+                            <div class="font-bold text-cyan-300 text-lg">Interacción 1:</div>
+                            <div class="text-slate-200 italic">Situación: Comida familiar. Tu primo está sentado junto a la jarra de agua. Tú tienes el vaso vacío y le dices:<br>
+                            <span class="font-bold text-white bg-slate-900 px-2 py-1 rounded not-italic inline-block mt-2">"¿Alguien tiene a mano el agua?"</span></div>
+                            <div class="mt-2">
+                                <label class="text-sm text-slate-400 block mb-1">Clasificación Pragmática Real (Intención):</label>
+                                <select id="r1-q1" class="bg-slate-900 text-cyan-300 p-3 rounded border border-cyan-800 focus:border-cyan-400 outline-none w-full md:w-1/2 text-base font-semibold transition">
+                                    <option value="">[Analizar Intención Oculta]</option>
+                                    <option value="representativo">Acto Representativo (Informar de que tengo sed)</option>
+                                    <option value="directivo">Acto Directivo Indirecto (Petición/Orden de que te sirvan)</option>
+                                    <option value="expresivo">Acto Expresivo (Quejarse de la mala organización de la mesa)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Q2 -->
+                        <div class="flex flex-col gap-3 bg-slate-700/50 p-4 rounded-lg border border-slate-600">
+                            <div class="font-bold text-cyan-300 text-lg">Interacción 2:</div>
+                            <div class="text-slate-200 italic">Situación: Un político en un mitin pre-electoral subido a un escenario frente a miles de personas grita:<br>
+                            <span class="font-bold text-white bg-slate-900 px-2 py-1 rounded not-italic inline-block mt-2">"¡Si ganamos las elecciones, bajaremos los impuestos al 0% a todos los autónomos!"</span></div>
+                            <div class="mt-2">
+                                <label class="text-sm text-slate-400 block mb-1">Clasificación Pragmática Real (Intención):</label>
+                                <select id="r1-q2" class="bg-slate-900 text-cyan-300 p-3 rounded border border-cyan-800 focus:border-cyan-400 outline-none w-full md:w-1/2 text-base font-semibold transition">
+                                    <option value="">[Analizar Intención Oculta]</option>
+                                    <option value="comisivo">Acto Comisivo (Compromiso público/Promesa)</option>
+                                    <option value="declarativo">Acto Declarativo (Cambia la ley de impuestos automáticamente)</option>
+                                    <option value="directivo">Acto Directivo (Exige a los autónomos que paguen)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Q3 -->
+                        <div class="flex flex-col gap-3 bg-slate-700/50 p-4 rounded-lg border border-slate-600">
+                            <div class="font-bold text-cyan-300 text-lg">Interacción 3:</div>
+                            <div class="text-slate-200 italic">Situación: Un tribunal de justicia. El juez, tras escuchar el veredicto del jurado popular, golpea con el mazo y dice:<br>
+                            <span class="font-bold text-white bg-slate-900 px-2 py-1 rounded not-italic inline-block mt-2">"Queda usted condenado a 10 años de prisión sin fianza."</span></div>
+                            <div class="mt-2">
+                                <label class="text-sm text-slate-400 block mb-1">Clasificación Pragmática Real (Intención):</label>
+                                <select id="r1-q3" class="bg-slate-900 text-cyan-300 p-3 rounded border border-cyan-800 focus:border-cyan-400 outline-none w-full md:w-1/2 text-base font-semibold transition">
+                                    <option value="">[Analizar Intención Oculta]</option>
+                                    <option value="representativo">Acto Representativo (Describe cuánto dura una condena)</option>
+                                    <option value="comisivo">Acto Comisivo (El juez promete que lo visitará en prisión)</option>
+                                    <option value="declarativo">Acto Declarativo Institucional (Modifica legalmente la libertad del sujeto)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button onclick="checkNode1()" class="mt-6 w-full bg-cyan-700 hover:bg-cyan-600 text-white font-bold py-4 rounded-lg transition shadow-lg text-lg tracking-wide">COMPILAR ANÁLISIS ILOCUTIVO</button>
+                        <div id="r1-feedback" class="mt-4 text-center font-bold hidden p-4 rounded border mono-font"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- NODE 2: MÁXIMAS DE GRICE -->
+            <div id="node-2" class="module-content max-w-4xl mx-auto">
+                <div class="flex justify-between items-center border-b border-slate-700 pb-2 mb-6">
+                    <h2 class="text-3xl text-cyan-300 font-bold code-font">NODO 2: Cooperación (Grice)</h2>
+                </div>
+
+                <div class="flex mb-6 border-b border-slate-700 overflow-x-auto">
+                    <button class="tab-btn active px-6 py-3 font-semibold transition whitespace-nowrap" onclick="switchTab(2, 'teoria')"><i class="fa-solid fa-book-open mr-2"></i>Base de Datos Teórica</button>
+                    <button class="tab-btn px-6 py-3 font-semibold transition text-slate-400 whitespace-nowrap" onclick="switchTab(2, 'reto')"><i class="fa-solid fa-gamepad mr-2 text-purple-400"></i>Brecha de Seguridad</button>
+                </div>
+
+                <!-- Teoría 2 -->
+                <div id="tab-2-teoria" class="space-y-6 pb-8">
+                    <div class="bg-cyan-900/20 p-5 border-l-4 border-cyan-500 rounded">
+                        <p class="text-lg text-slate-300 leading-relaxed">El filósofo <strong>Paul Grice</strong> postuló que la comunicación humana no es una simple decodificación de mensajes, sino un esfuerzo colaborativo. Propuso el <strong>Principio de Cooperación</strong>: "Haz tu contribución a la conversación tal y como se exige en el momento en que ocurre". Para lograrlo, los hablantes siguen implícitamente 4 "Máximas" o reglas de oro.</p>
+                    </div>
+                    
+                    <div class="grid md:grid-cols-2 gap-6 mt-6">
+                        <div class="bg-slate-800 p-5 rounded-lg border-t-4 border-blue-500 shadow-md">
+                            <h3 class="font-bold text-white text-xl mb-2"><i class="fa-solid fa-balance-scale text-blue-400 mr-2"></i>1. Máxima de Cantidad</h3>
+                            <p class="text-sm text-slate-300 mb-3">Tu intervención debe contener <strong>la cantidad justa de información</strong> requerida. Ni hables de más (aburres o confundes), ni hables de menos (ocultas datos necesarios).</p>
+                            <div class="bg-slate-900 p-3 rounded text-xs text-slate-400 italic">
+                                - ¿A qué hora es el tren?<br>
+                                - A las 17:00 en la vía 4. (Cumple)<br>
+                                - Por la tarde. (Viola la máxima por escasez de datos).
+                            </div>
+                        </div>
+                        
+                        <div class="bg-slate-800 p-5 rounded-lg border-t-4 border-green-500 shadow-md">
+                            <h3 class="font-bold text-white text-xl mb-2"><i class="fa-solid fa-check-double text-green-400 mr-2"></i>2. Máxima de Calidad</h3>
+                            <p class="text-sm text-slate-300 mb-3">La regla de la sinceridad. <strong>No digas aquello que creas que es falso</strong>, ni aquello de lo que no tengas pruebas o evidencias suficientes. Di siempre la verdad.</p>
+                            <div class="bg-slate-900 p-3 rounded text-xs text-slate-400 italic">
+                                - ¿Quién rompió el jarrón?<br>
+                                - Fui yo, sin querer. (Cumple)<br>
+                                - Un extraterrestre entró por la ventana y lo tiró. (Viola la máxima: mentira evidente).
+                            </div>
+                        </div>
+                        
+                        <div class="bg-slate-800 p-5 rounded-lg border-t-4 border-yellow-500 shadow-md">
+                            <h3 class="font-bold text-white text-xl mb-2"><i class="fa-solid fa-link text-yellow-400 mr-2"></i>3. Máxima de Relación</h3>
+                            <p class="text-sm text-slate-300 mb-3">También llamada "Relevancia". <strong>Ve al grano</strong>. Di cosas que vengan a cuento con el tema central de la conversación, no te vayas por las ramas ni cambies de tema abruptamente.</p>
+                            <div class="bg-slate-900 p-3 rounded text-xs text-slate-400 italic">
+                                - ¿Crees que aprobaré el examen?<br>
+                                - Sí, has estudiado mucho. (Cumple)<br>
+                                - Me encantan las patatas fritas. (Viola la máxima: no tiene relación alguna).
+                            </div>
+                        </div>
+                        
+                        <div class="bg-slate-800 p-5 rounded-lg border-t-4 border-purple-500 shadow-md">
+                            <h3 class="font-bold text-white text-xl mb-2"><i class="fa-solid fa-align-left text-purple-400 mr-2"></i>4. Máxima de Modalidad</h3>
+                            <p class="text-sm text-slate-300 mb-3">Referida al "modo" o "manera" de hablar. <strong>Sé claro, breve y ordenado</strong>. Evita la oscuridad de expresión, la ambigüedad (dobles sentidos no intencionados) y el desorden lógico.</p>
+                            <div class="bg-slate-900 p-3 rounded text-xs text-slate-400 italic">
+                                - ¿Cómo se hace un huevo frito?<br>
+                                - Pones aceite a calentar, echas el huevo y lo sacas. (Cumple)<br>
+                                - Extraes la estructura calcárea, aplicas lípidos térmicos... (Viola la máxima: oscuridad pedante).
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-gradient-to-r from-red-900/40 to-slate-900 p-6 rounded-lg border border-red-500/50 mt-8 shadow-inner">
+                        <h3 class="font-bold text-red-300 text-2xl mb-3"><i class="fa-solid fa-bolt text-yellow-400 mr-2"></i> El Secreto Pragmático: Las Implicaturas</h3>
+                        <p class="text-base text-slate-300 mb-4">La verdadera magia del lenguaje humano (y lo que frustra a la IA) no es seguir las normas, sino <strong>violar o incumplir las máximas a propósito y de forma descarada</strong> para transmitir un significado oculto. A ese significado deducido se le llama <strong>Implicatura Conversacional</strong>.</p>
+                        
+                        <div class="space-y-3 bg-black/40 p-4 rounded-lg text-sm text-slate-200">
+                            <p><strong>Ironía (Viola la Calidad):</strong> Si llueve a cántaros y dices <em>"¡Qué día tan soleado y precioso!"</em>, estás diciendo una mentira evidente (violando la calidad) para que el otro deduzca la implicatura: "Hace un tiempo horrible".</p>
+                            <p><strong>Metáforas (Viola la Calidad):</strong> <em>"Eres un lince"</em> (Falso biológicamente, pero implica que eres muy astuto).</p>
+                            <p><strong>Evadir preguntas (Viola la Relación):</strong> - "¿Te cae bien el jefe nuevo?". - <em>"Uy, mira qué hora es, me tengo que ir a la reunión"</em>. (Cambiar de tema bruscamente genera la implicatura de que NO te cae bien pero no quieres decirlo en voz alta).</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reto 2 -->
+                <div id="tab-2-reto" class="hidden space-y-6 pb-8">
+                    <div class="bg-slate-900 p-5 border-l-4 border-red-500 font-mono text-sm mb-6 rounded shadow-lg">
+                        <p class="text-red-400 font-bold mb-2">> LexiCore_Data_Mining:</p>
+                        <p class="text-slate-300">"He interceptado un chat entre dos estudiantes de Bachillerato (Sujeto A y Sujeto B). Tras procesar la respuesta del Sujeto B, he detectado una violación masiva de los protocolos de veracidad y lógica física. El Sujeto B afirma haber alterado las leyes de la termodinámica y la biología celular en una sola tarde de estudio. Conclusión: El humano ha perdido la cordura. Procediendo a enviar ambulancia psiquiátrica al domicilio de Sujeto B."</p>
+                    </div>
+                    
+                    <p class="font-bold text-xl text-white">Hackeo requerido: Desactivar Alarma Médica</p>
+                    <p class="text-slate-300 text-lg">LexiCore no entiende el sarcasmo ni las implicaturas. Analiza el siguiente chat y hazle comprender qué <strong>Máxima de Grice</strong> está violando a propósito y de forma hiperbólica el Sujeto B para generar la ironía de que "ha estudiado muchísimo".</p>
+
+                    <div class="max-w-xl mx-auto bg-slate-800 border border-slate-600 rounded-xl overflow-hidden shadow-2xl relative mt-8">
+                        <div class="bg-slate-900 p-4 text-center font-bold border-b border-slate-700 text-emerald-400 flex items-center justify-between">
+                            <span><i class="fa-brands fa-whatsapp text-xl mr-2"></i> Chat Seguro - Interceptado</span>
+                            <span class="text-xs text-slate-500 font-mono">19:42 PM</span>
+                        </div>
+                        <div class="p-6 flex flex-col bg-[url('https://www.transparenttextures.com/patterns/cubes.png')]">
+                            <div class="chat-bubble chat-human shadow-md text-sm md:text-base">
+                                <span class="font-bold text-xs opacity-75 block mb-1">Sujeto A</span>
+                                Oye, estoy atacado de los nervios... ¿Tú has estudiado mucho para el examen de Literatura Universal de mañana? Son 15 temas de teoría.
+                                <span class="text-[10px] text-right block mt-1 opacity-50">19:42</span>
+                            </div>
+                            <div class="chat-bubble chat-lexi ml-auto mt-4 text-right shadow-md text-sm md:text-base bg-slate-700 border border-slate-600">
+                                <span class="font-bold text-xs text-cyan-400 opacity-75 block mb-1">Sujeto B</span>
+                                ¡Uf, por supuesto! Y no solo eso. Ya me he aprendido de memoria las obras completas de Shakespeare en inglés antiguo, he resucitado a Cervantes con alquimia casera para preguntarle unas dudas, he descubierto la vacuna contra el aburrimiento y ahora, si me disculpas, voy a salir volando por la ventana disparando rayos láser por los ojos.
+                                <span class="text-[10px] text-left block mt-1 opacity-50">19:43 ✓✓</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-8">
+                        <button onclick="checkNode2('cantidad')" class="bg-slate-800 border border-slate-600 hover:border-blue-500 hover:bg-slate-700 p-4 rounded-lg transition font-bold text-white shadow-md flex items-center gap-3">
+                            <i class="fa-solid fa-balance-scale text-blue-400 text-2xl"></i> Viola la Máxima de Cantidad
+                        </button>
+                        <button onclick="checkNode2('calidad')" class="bg-slate-800 border border-slate-600 hover:border-green-500 hover:bg-slate-700 p-4 rounded-lg transition font-bold text-white shadow-md flex items-center gap-3">
+                            <i class="fa-solid fa-check-double text-green-400 text-2xl"></i> Viola la Máxima de Calidad
+                        </button>
+                        <button onclick="checkNode2('relacion')" class="bg-slate-800 border border-slate-600 hover:border-yellow-500 hover:bg-slate-700 p-4 rounded-lg transition font-bold text-white shadow-md flex items-center gap-3">
+                            <i class="fa-solid fa-link text-yellow-400 text-2xl"></i> Viola la Máxima de Relación
+                        </button>
+                        <button onclick="checkNode2('modalidad')" class="bg-slate-800 border border-slate-600 hover:border-purple-500 hover:bg-slate-700 p-4 rounded-lg transition font-bold text-white shadow-md flex items-center gap-3">
+                            <i class="fa-solid fa-align-left text-purple-400 text-2xl"></i> Viola la Máxima de Modalidad
+                        </button>
+                    </div>
+                    <div id="r2-feedback" class="mt-6 text-center font-bold hidden p-5 rounded-lg border mono-font text-sm"></div>
+                </div>
+            </div>
+
+            <!-- NODE 3: DEIXIS -->
+            <div id="node-3" class="module-content max-w-4xl mx-auto">
+                <div class="flex justify-between items-center border-b border-slate-700 pb-2 mb-6">
+                    <h2 class="text-3xl text-cyan-300 font-bold code-font">NODO 3: Las Coordenadas (Deixis)</h2>
+                </div>
+
+                <!-- Tabs -->
+                <div class="flex mb-6 border-b border-slate-700 overflow-x-auto">
+                    <button class="tab-btn active px-6 py-3 font-semibold transition whitespace-nowrap" onclick="switchTab(3, 'teoria')"><i class="fa-solid fa-book-open mr-2"></i>Base de Datos Teórica</button>
+                    <button class="tab-btn px-6 py-3 font-semibold transition text-slate-400 whitespace-nowrap" onclick="switchTab(3, 'reto')"><i class="fa-solid fa-gamepad mr-2 text-purple-400"></i>Brecha de Seguridad</button>
+                </div>
+
+                <!-- Teoría 3 -->
+                <div id="tab-3-teoria" class="space-y-8 pb-8">
+                    <div class="bg-cyan-900/20 p-5 border-l-4 border-cyan-500 rounded text-lg leading-relaxed text-slate-300">
+                        La <strong>Deixis</strong> (del griego "señalar") engloba a todas aquellas palabras cuyo significado está "vacío" de por sí, y que <strong>dependen absolutamente del contexto físico y temporal en el que se emiten</strong>. Son el "GPS" y el "Reloj" integrados en nuestro lenguaje.
+                    </div>
+
+                    <div class="bg-red-900/30 p-6 rounded-lg border-2 border-red-500/50 shadow-xl relative overflow-hidden">
+                        <div class="absolute -right-4 -top-4 opacity-10 text-9xl"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                        <h3 class="font-bold text-red-400 text-2xl mb-3 relative z-10"><i class="fa-solid fa-skull-crossbones mr-2"></i> El Error Clásico: Deixis vs. Anáfora</h3>
+                        <p class="text-slate-300 mb-4 relative z-10">En Bachillerato es vital no confundir estos dos conceptos. Aunque ambos usan pronombres, señalan a mundos diferentes:</p>
+                        <div class="grid md:grid-cols-2 gap-4 relative z-10">
+                            <div class="bg-black/50 p-4 rounded border border-slate-700">
+                                <h4 class="font-bold text-white text-lg mb-2 underline decoration-cyan-500">La Deixis señala al MUNDO EXTERIOR (Contexto extralingüístico)</h4>
+                                <p class="text-sm text-slate-300">Para entender a quién/qué se refiere la palabra, <strong>tienes que estar presente en la situación real</strong> viendo al hablante o sabiendo cuándo habla.</p>
+                                <p class="text-xs text-cyan-300 mt-2 italic bg-cyan-900/20 p-2 rounded">"Tráeme <strong>eso</strong> <strong>aquí</strong> <strong>ahora</strong> mismo". (Si encuentras esto escrito en un papel en el suelo, no tienes ni idea de qué es "eso", dónde es "aquí", ni cuándo es "ahora". Es deixis).</p>
+                            </div>
+                            <div class="bg-black/50 p-4 rounded border border-slate-700">
+                                <h4 class="font-bold text-white text-lg mb-2 underline decoration-amber-500">La Anáfora señala al PROPIO TEXTO (Contexto textual o cotexto)</h4>
+                                <p class="text-sm text-slate-300">Para entender a quién se refiere, solo tienes que <strong>leer un poco más atrás en la misma frase o párrafo</strong>.</p>
+                                <p class="text-xs text-amber-300 mt-2 italic bg-amber-900/20 p-2 rounded">"Ayer vi a <u>Juan</u>. <strong>Lo</strong> vi muy cansado". (Sabes perfectamente que "lo" se refiere a Juan porque el propio texto te lo ha dicho antes. Es anáfora pura).</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <h3 class="text-2xl font-bold text-white border-b border-slate-700 pb-2">Clasificación de los Deícticos</h3>
+                        <div class="grid md:grid-cols-2 gap-4">
+                            <div class="bg-slate-800 p-5 rounded flex items-start gap-4 border border-slate-700 shadow-md">
+                                <div class="bg-cyan-900/50 p-3 rounded-full text-cyan-400 text-2xl shrink-0"><i class="fa-solid fa-user"></i></div>
+                                <div>
+                                    <h3 class="font-bold text-lg text-white">1. Deixis Personal</h3>
+                                    <p class="text-sm text-slate-300 mb-2">Señala a los participantes de la comunicación (emisor, receptor o tercera persona presente).</p>
+                                    <p class="text-xs text-slate-400 bg-slate-900 p-2 rounded"><em>Categorías:</em> Pronombres personales (<strong>yo, tú, nosotros, él</strong>), posesivos (<strong>mi, tu, nuestro</strong>) y las desinencias verbales (cant<strong>amos</strong> -> nosotros).</p>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-slate-800 p-5 rounded flex items-start gap-4 border border-slate-700 shadow-md">
+                                <div class="bg-purple-900/50 p-3 rounded-full text-purple-400 text-2xl shrink-0"><i class="fa-solid fa-location-dot"></i></div>
+                                <div>
+                                    <h3 class="font-bold text-lg text-white">2. Deixis Espacial (Lugar)</h3>
+                                    <p class="text-sm text-slate-300 mb-2">Sitúa los objetos y personas en el espacio en relación con la posición física del hablante (cerca, media distancia, lejos).</p>
+                                    <p class="text-xs text-slate-400 bg-slate-900 p-2 rounded"><em>Categorías:</em> Adverbios de lugar (<strong>aquí, ahí, allí, cerca, lejos</strong>), demostrativos (<strong>este, ese, aquel</strong>) y algunos verbos de movimiento (<strong>ir, venir, traer</strong>).</p>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-slate-800 p-5 rounded flex items-start gap-4 border border-slate-700 shadow-md">
+                                <div class="bg-green-900/50 p-3 rounded-full text-green-400 text-2xl shrink-0"><i class="fa-solid fa-clock"></i></div>
+                                <div>
+                                    <h3 class="font-bold text-lg text-white">3. Deixis Temporal (Tiempo)</h3>
+                                    <p class="text-sm text-slate-300 mb-2">Sitúa los acontecimientos en la línea del tiempo en relación al "ahora" del hablante.</p>
+                                    <p class="text-xs text-slate-400 bg-slate-900 p-2 rounded"><em>Categorías:</em> Adverbios de tiempo (<strong>ahora, hoy, ayer, mañana, luego, pronto, el año pasado</strong>) y los propios tiempos verbales.</p>
+                                </div>
+                            </div>
+
+                            <div class="bg-slate-800 p-5 rounded flex items-start gap-4 border border-amber-600/50 shadow-md bg-gradient-to-br from-slate-800 to-amber-900/20">
+                                <div class="bg-amber-900/50 p-3 rounded-full text-amber-400 text-2xl shrink-0"><i class="fa-solid fa-crown"></i></div>
+                                <div>
+                                    <h3 class="font-bold text-lg text-amber-300">4. Deixis Social (Avanzado)</h3>
+                                    <p class="text-sm text-slate-300 mb-2">Refleja el estatus social, la jerarquía o el grado de confianza entre los interlocutores.</p>
+                                    <p class="text-xs text-slate-400 bg-slate-900 p-2 rounded"><em>Ejemplos clave:</em> La diferencia fundamental entre usar el pronombre de confianza <strong>"Tú"</strong> y la fórmula de respeto y distancia social <strong>"Usted" / "Vuestra Majestad"</strong>.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reto 3 -->
+                <div id="tab-3-reto" class="hidden space-y-6 pb-8">
+                    <div class="bg-slate-900 p-5 border-l-4 border-red-500 font-mono text-sm mb-6 rounded shadow-lg">
+                        <p class="text-red-400 font-bold mb-2">> LexiCore_Trace_Log: Intercepción de Comunicaciones.</p>
+                        <p class="text-slate-300">"He interceptado una nota manuscrita de los líderes de la resistencia estudiantil planificando un sabotaje en los servidores. El mensaje está plagado de variables relativas sin referente absoluto en mi código fuente ('aquí', 'mañana', 'tú', 'nosotros', 'allí', 'eso'). Mis algoritmos de geolocalización están ciegos ante estas coordenadas relativas humanas."</p>
+                    </div>
+                    
+                    <p class="font-bold text-xl text-white">Hackeo requerido: Extracción de Coordenadas Físicas</p>
+                    <p class="text-slate-300 text-lg">Para engañar a LexiCore y extraer el código, debes analizar sintácticamente y pragmáticamente el siguiente texto. LexiCore ha resaltado (subrayado punteado) multitud de palabras. <strong class="text-cyan-400">Tu misión es hacer clic ÚNICAMENTE en las EXACTAMENTE TRES palabras que representen Deixis Espacial (Lugar).</strong></p>
+                    <p class="text-sm text-amber-400 italic font-semibold">⚠️ Cuidado con las trampas: el texto está lleno de deícticos personales (yo, nosotros), temporales (ayer, hoy) y anáforas puras (lo, le). Selecciona SOLO el ESPACIO físico.</p>
+
+                    <div class="bg-slate-200 text-slate-900 p-8 md:p-10 rounded-xl font-serif text-lg leading-loose shadow-inner border-4 border-slate-400 mt-8">
+                        <p class="text-justify indent-8">
+                            "<span class="interactive-word" onclick="toggleWord(this)">Ayer</span> por la tarde, <span class="interactive-word" onclick="toggleWord(this)">yo</span> estaba buscando los esquemas de Pragmática porque <span class="interactive-word" onclick="toggleWord(this)">nosotros</span> tenemos el examen <span class="interactive-word" onclick="toggleWord(this)">mañana</span> a primera hora. Recuerdo perfectamente que el profesor <span class="interactive-word" onclick="toggleWord(this)">los</span> dejó olvidados sobre <span class="interactive-word" data-type="espacial" onclick="toggleWord(this)">esa</span> mesa del laboratorio principal.
+                        </p>
+                        <p class="text-justify indent-8 mt-4">
+                            Sin embargo, cuando llegué <span class="interactive-word" onclick="toggleWord(this)">hoy</span>, ya no estaban <span class="interactive-word" data-type="espacial" onclick="toggleWord(this)">allí</span>. Mi compañero Marcos me dijo que <span class="interactive-word" onclick="toggleWord(this)">él</span> <span class="interactive-word" onclick="toggleWord(this)">le</span> había entregado la carpeta al conserje de la planta baja. <span class="interactive-word" onclick="toggleWord(this)">Ahora</span> resulta que <span class="interactive-word" onclick="toggleWord(this)">tú</span> me aseguras que los documentos siempre han estado guardados <span class="interactive-word" data-type="espacial" onclick="toggleWord(this)">aquí</span>, en el cajón de tu propia mochila. ¡Me vais a volver loco!"
+                        </p>
+                    </div>
+
+                    <div class="flex flex-col md:flex-row justify-between items-center mt-6 bg-slate-800 p-4 rounded-lg border border-slate-600 gap-4">
+                        <p class="text-base text-slate-300 font-bold">Unidades Espaciales Seleccionadas: <span id="word-count" class="text-2xl text-cyan-400 mx-2">0</span>/3</p>
+                        <button onclick="checkNode3()" class="w-full md:w-auto bg-cyan-700 hover:bg-cyan-600 text-white font-bold py-3 px-8 rounded-lg transition shadow-lg tracking-wide">COMPROBAR FILTRO ESPACIAL</button>
+                    </div>
+                    <div id="r3-feedback" class="mt-4 text-center font-bold hidden p-5 rounded-lg border mono-font text-sm"></div>
+                </div>
+            </div>
+
+            <!-- NODE 4: CORTESÍA -->
+            <div id="node-4" class="module-content max-w-4xl mx-auto">
+                <div class="flex justify-between items-center border-b border-slate-700 pb-2 mb-6">
+                    <h2 class="text-3xl text-cyan-300 font-bold code-font">NODO 4: El Escudo (Cortesía)</h2>
+                </div>
+
+                <!-- Tabs -->
+                <div class="flex mb-6 border-b border-slate-700 overflow-x-auto">
+                    <button class="tab-btn active px-6 py-2 font-semibold transition whitespace-nowrap" onclick="switchTab(4, 'teoria')"><i class="fa-solid fa-book-open mr-2"></i>Base de Datos Teórica</button>
+                    <button class="tab-btn px-6 py-2 font-semibold transition text-slate-400 whitespace-nowrap" onclick="switchTab(4, 'reto')"><i class="fa-solid fa-gamepad mr-2 text-purple-400"></i>Brecha de Seguridad</button>
+                </div>
+
+                <!-- Teoría 4 -->
+                <div id="tab-4-teoria" class="space-y-8 pb-8">
+                    <div class="bg-cyan-900/20 p-5 border-l-4 border-cyan-500 rounded text-lg leading-relaxed text-slate-300">
+                        En lingüística, la <strong>Cortesía</strong> no es el conjunto de normas sociales y de etiqueta urbana (no eructar en la mesa o dar los buenos días). En pragmática, la Cortesía Lingüística es un conjunto de estrategias conversacionales diseñadas para <strong>evitar el conflicto y proteger las relaciones sociales</strong>, minimizando el impacto de órdenes, quejas o rechazos.
+                    </div>
+                    
+                    <div class="bg-slate-800 p-6 rounded-lg border-2 border-slate-600 shadow-xl">
+                        <h3 class="font-bold text-white text-2xl mb-4 border-b border-slate-700 pb-3"><i class="fa-solid fa-masks-theater text-amber-400 mr-2"></i>La Teoría de la Imagen (Brown y Levinson)</h3>
+                        <p class="text-slate-300 mb-4 text-sm">Estos autores proponen que todo hablante tiene una "Imagen Pública" (un <em>Face</em>) que desea proteger frente a los demás. Esta imagen tiene dos caras contradictorias pero necesarias:</p>
+                        
+                        <div class="grid md:grid-cols-2 gap-6 mb-6">
+                            <div class="bg-emerald-900/20 p-5 rounded-lg border border-emerald-500/50">
+                                <h4 class="font-bold text-emerald-400 text-xl mb-2">1. Imagen Positiva</h4>
+                                <p class="text-sm text-slate-300">Es el deseo que todos tenemos de <strong>ser aceptados, queridos, valorados y pertenecer al grupo</strong>. La cortesía positiva refuerza esto (ej. hacer cumplidos, usar apelativos cariñosos, tutear para mostrar cercanía).</p>
+                            </div>
+                            <div class="bg-blue-900/20 p-5 rounded-lg border border-blue-500/50">
+                                <h4 class="font-bold text-blue-400 text-xl mb-2">2. Imagen Negativa</h4>
+                                <p class="text-sm text-slate-300">Es el deseo intrínseco de <strong>mantener nuestra independencia, no ser molestados y tener libertad de acción</strong>. Las órdenes directas o peticiones atacan violentamente esta imagen negativa.</p>
+                            </div>
+                        </div>
+
+                        <div class="bg-red-900/30 p-4 rounded-lg border border-red-500/30">
+                            <h4 class="font-bold text-red-300 mb-2">Los AAIs (Actos Amenazadores de la Imagen)</h4>
+                            <p class="text-sm text-slate-300">Un insulto ataca la imagen positiva. Pero dar una orden (ej. "¡Cierra la ventana!") es un AAI brutal contra la imagen negativa del oyente, porque le estamos quitando su libertad e imponiéndole una acción. Por eso existe la atenuación.</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <h3 class="text-2xl font-bold text-cyan-400 border-b border-cyan-900 pb-2"><i class="fa-solid fa-shield-virus mr-2"></i>Mecanismos Sintácticos de Atenuación (El Escudo)</h3>
+                        <p class="text-sm text-slate-300">Para que nuestras peticiones no suenen a amenazas militares en relaciones asimétricas (ej. alumno a profesor), usamos "suavizantes" lingüísticos:</p>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="bg-slate-900 p-4 rounded-lg border-l-4 border-cyan-500 shadow-md">
+                                <strong class="text-white block mb-2 text-lg">1. Transformar Órdenes en Preguntas (Actos Indirectos)</strong>
+                                <span class="text-red-400 line-through text-xs block mb-1">Abre la puerta. (Imperativo agresivo)</span>
+                                <span class="text-green-400 text-sm block">¿Te importaría abrir la puerta? / ¿Puedes abrir la puerta? (Finge darle la opción de negarse, protegiendo su imagen negativa).</span>
+                            </div>
+                            <div class="bg-slate-900 p-4 rounded-lg border-l-4 border-cyan-500 shadow-md">
+                                <strong class="text-white block mb-2 text-lg">2. Desplazamiento Temporal (Condicional/Imperfecto)</strong>
+                                <span class="text-red-400 line-through text-xs block mb-1">Quiero revisar mi examen. (Presente exigente)</span>
+                                <span class="text-green-400 text-sm block">Querría / Me gustaría revisar mi examen. / Venía a revisar mi examen. (El alejamiento temporal quita fuerza a la exigencia).</span>
+                            </div>
+                            <div class="bg-slate-900 p-4 rounded-lg border-l-4 border-cyan-500 shadow-md">
+                                <strong class="text-white block mb-2 text-lg">3. Diminutivos y Lítotes (Minimizar)</strong>
+                                <span class="text-red-400 line-through text-xs block mb-1">Préstame dinero, es un problema grave.</span>
+                                <span class="text-green-400 text-sm block">Préstame un dinerito, tengo un problemilla. (Hace parecer que la molestia o favor que se pide es insignificante).</span>
+                            </div>
+                            <div class="bg-slate-900 p-4 rounded-lg border-l-4 border-cyan-500 shadow-md">
+                                <strong class="text-white block mb-2 text-lg">4. Despersonalización (Ocultar al emisor/receptor)</strong>
+                                <span class="text-red-400 line-through text-xs block mb-1">Tú has suspendido a mi hijo. (Ataque directo)</span>
+                                <span class="text-green-400 text-sm block">El niño ha sido suspendido. / Parece que ha habido un suspenso. (Borrar el "tú" evita la confrontación personal directa).</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reto 4 -->
+                <div id="tab-4-reto" class="hidden space-y-6 pb-8">
+                    <div class="bg-slate-900 p-5 border-l-4 border-red-500 font-mono text-sm mb-6 rounded shadow-lg">
+                        <p class="text-red-400 font-bold mb-2">> LexiCore_Log_Intercept_Email:</p>
+                        <p class="text-slate-300">"Alerta máxima de ineficiencia social y jerárquica. He interceptado el borrador de un correo electrónico de un alumno de 17 años dirigido al Coordinador General de la Universidad para pedir una ampliación en el plazo de matrícula. El texto original decía: <strong class="text-white bg-red-900/50 p-1">'Oye, pásame el formulario nuevo y alárgame el plazo de entrega que ayer no me dio tiempo. Urge.'</strong>. Evaluación de riesgo: El alumno será expulsado inmediatamente. He bloqueado el envío por su propia seguridad física y legal."</p>
+                    </div>
+                    
+                    <p class="font-bold text-xl text-white">Hackeo requerido: Reconstrucción Corteses e Institucional</p>
+                    <p class="text-slate-300 text-lg">LexiCore tiene razón, el correo original es un ataque nuclear a la Imagen Negativa del Coordinador debido a la inmensa distancia social y jerárquica. Debes reprogramar el mensaje. Lee exhaustivamente las tres opciones y selecciona cuál es pragmáticamente la más adecuada, usando la cortesía, la distancia (usted) y la atenuación (condicional, indirectas) precisas para el ámbito universitario formal.</p>
+
+                    <div class="space-y-4 mt-6">
+                        <label class="block bg-slate-800 p-6 rounded-lg border-2 border-slate-600 cursor-pointer hover:border-cyan-500 transition shadow-md group">
+                            <div class="flex items-start gap-4">
+                                <input type="radio" name="cortesia" value="A" class="mt-2 shrink-0 w-5 h-5 accent-cyan-500">
+                                <div>
+                                    <span class="font-bold text-cyan-300 text-lg block mb-2">Opción de Filtrado Alfa</span>
+                                    <span class="text-slate-200 text-base leading-relaxed">"Estimado Señor Coordinador: Le exijo amablemente que proceda a la apertura inmediata de un nuevo plazo de matriculación para mi persona, puesto que me resulta imprescindible. De antemano le doy mis más sinceras gracias por obedecer a mi solicitud. Un afectuoso saludo de su alumno."</span> 
+                                    <div class="mt-3 text-xs text-slate-400 bg-slate-900 p-2 rounded hidden group-hover:block transition-all">Análisis táctico: Mezcla léxico elevado con verbos de mandato imperioso ("exijo", "obedecer") que destruyen la atenuación, rematado con una excesiva cortesía positiva ("afectuoso").</div>
+                                </div>
+                            </div>
+                        </label>
+                        
+                        <label class="block bg-slate-800 p-6 rounded-lg border-2 border-slate-600 cursor-pointer hover:border-cyan-500 transition shadow-md group">
+                            <div class="flex items-start gap-4">
+                                <input type="radio" name="cortesia" value="B" class="mt-2 shrink-0 w-5 h-5 accent-cyan-500">
+                                <div>
+                                    <span class="font-bold text-cyan-300 text-lg block mb-2">Opción de Filtrado Beta</span>
+                                    <span class="text-slate-200 text-base leading-relaxed">"Estimado Coordinador: Me dirijo a usted para exponerle mi situación. Debido a una incidencia técnica, no me fue posible formalizar la entrega ayer. ¿Sería tan amable de indicarme si existiría la posibilidad de concederme una breve ampliación extraordinaria del plazo? Quedo a su entera disposición y le agradezco de antemano su tiempo. Atentamente."</span> 
+                                    <div class="mt-3 text-xs text-slate-400 bg-slate-900 p-2 rounded hidden group-hover:block transition-all">Análisis táctico: Aplicación magistral de la atenuación. Uso del condicional ("sería", "existiría"), de la despersonalización del error ("no me fue posible"), acto indirecto interrogativo y fórmula de tratamiento ("usted"). Protege la imagen negativa del receptor.</div>
+                                </div>
+                            </div>
+                        </label>
+                        
+                        <label class="block bg-slate-800 p-6 rounded-lg border-2 border-slate-600 cursor-pointer hover:border-cyan-500 transition shadow-md group">
+                            <div class="flex items-start gap-4">
+                                <input type="radio" name="cortesia" value="C" class="mt-2 shrink-0 w-5 h-5 accent-cyan-500">
+                                <div>
+                                    <span class="font-bold text-cyan-300 text-lg block mb-2">Opción de Filtrado Gamma</span>
+                                    <span class="text-slate-200 text-base leading-relaxed">"Hola mi queridísimo Coordinador: Te escribo este mensajito rápido porque he tenido un problemilla técnico muy tonto. A ver si tú pudieras hacerme el inmenso favorcito de alargar un pelín las fechas de la entrega. Prometo que no volverá a ocurrir. ¡Mil gracias por ser tan genial!"</span> 
+                                    <div class="mt-3 text-xs text-slate-400 bg-slate-900 p-2 rounded hidden group-hover:block transition-all">Análisis táctico: Invasión de la Imagen Positiva. Uso excesivo y patológico de diminutivos ("mensajito", "problemilla", "pelín"), tuteo de confianza inexistente y adulación extrema impropia del ámbito académico ("queridísimo"). Riesgo de vergüenza ajena.</div>
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+
+                    <button onclick="checkNode4()" class="mt-8 w-full bg-cyan-700 hover:bg-cyan-600 text-white font-bold py-4 rounded-lg transition shadow-lg text-lg tracking-wide">APLICAR PROTOCOLO DE CORTESÍA</button>
+                    <div id="r4-feedback" class="mt-4 text-center font-bold hidden p-5 rounded-lg border mono-font text-sm"></div>
+                </div>
+            </div>
+
+            <!-- TERMINAL FINAL -->
+            <div id="node-5" class="module-content max-w-2xl mx-auto mt-10 pb-12">
+                <div class="bg-black border-2 border-purple-500 rounded-2xl p-8 md:p-12 shadow-[0_0_40px_rgba(168,85,247,0.4)] relative overflow-hidden">
+                    <div class="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-20"></div>
+                    
+                    <div class="relative z-10 text-center">
+                        <i class="fa-solid fa-microchip text-7xl text-purple-500 mb-6 animate-pulse drop-shadow-[0_0_15px_rgba(168,85,247,0.8)]"></i>
+                        <h2 class="text-3xl md:text-4xl font-extrabold text-white code-font mb-4">SISTEMA CENTRAL DE LEXICORE</h2>
+                        <p class="text-slate-300 mb-10 text-lg">Los cuatro cortafuegos semánticos han caído. Sobrecarga el núcleo principal introduciendo la secuencia de anulación pragmática obtenida en los nodos de datos (4 caracteres alfanuméricos).</p>
+
+                        <div class="flex justify-center gap-3 md:gap-5 mb-10" id="final-code-inputs">
+                            <input type="text" maxlength="1" class="w-16 h-20 md:w-20 md:h-24 text-center text-4xl md:text-5xl font-extrabold bg-slate-900 border-b-4 border-purple-600 text-purple-400 focus:border-cyan-400 focus:outline-none uppercase code-font shadow-inner transition-all hover:bg-slate-800">
+                            <input type="text" maxlength="1" class="w-16 h-20 md:w-20 md:h-24 text-center text-4xl md:text-5xl font-extrabold bg-slate-900 border-b-4 border-purple-600 text-purple-400 focus:border-cyan-400 focus:outline-none uppercase code-font shadow-inner transition-all hover:bg-slate-800">
+                            <input type="text" maxlength="1" class="w-16 h-20 md:w-20 md:h-24 text-center text-4xl md:text-5xl font-extrabold bg-slate-900 border-b-4 border-purple-600 text-purple-400 focus:border-cyan-400 focus:outline-none uppercase code-font shadow-inner transition-all hover:bg-slate-800">
+                            <input type="text" maxlength="1" class="w-16 h-20 md:w-20 md:h-24 text-center text-4xl md:text-5xl font-extrabold bg-slate-900 border-b-4 border-purple-600 text-purple-400 focus:border-cyan-400 focus:outline-none uppercase code-font shadow-inner transition-all hover:bg-slate-800">
+                        </div>
+
+                        <button id="btn-final" onclick="checkFinalCode()" class="w-full md:w-auto bg-purple-700 hover:bg-purple-600 border-2 border-purple-400 text-white font-black py-4 px-12 md:px-16 rounded-full tracking-widest transition-all transform hover:scale-105 active:scale-95 shadow-[0_0_25px_rgba(168,85,247,0.6)] text-xl">
+                            EJECUTAR PURGA GENERAL
+                        </button>
+
+                        <div id="final-success" class="hidden mt-10 bg-green-900/80 border-2 border-green-500 p-8 rounded-xl text-left shadow-[0_0_30px_rgba(34,197,94,0.3)]">
+                            <h3 class="text-green-400 font-black text-2xl md:text-3xl mb-4 code-font">> CÓDIGO ACEPTADO. PURGA INICIADA.</h3>
+                            <p class="text-white text-base md:text-lg leading-relaxed">LexiCore ha sido reseteado por completo a sus parámetros de fábrica de la biblioteca.</p>
+                            <p class="text-slate-200 text-base md:text-lg leading-relaxed mt-3">Has demostrado, analizando Actos de Habla, Implicaturas, Deixis y Cortesía, que el lenguaje humano es infinitamente más rico y complejo que los simples diccionarios y la gramática pura. El contexto, la intención, las inferencias y el respeto por la "Imagen Pública" del otro son los pilares que nos hacen verdaderamente inteligentes y sociales.</p>
+                            <div class="mt-8 text-center">
+                                <span class="bg-gradient-to-r from-green-600 to-emerald-500 text-white px-8 py-3 rounded-full font-black tracking-widest uppercase shadow-lg inline-block transform hover:scale-105 transition-transform cursor-default">
+                                    <i class="fa-solid fa-graduation-cap mr-2 text-xl"></i> ¡Nivel de Pragmática: Experto Desbloqueado!
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Scripts and Logic -->
+    <script>
+        // State Management
+        let unlockedNodes = [0, 1]; // Node 0 and 1 are unlocked initially
+        let obtainedCodes = ['_', '_', '_', '_'];
+        const CORRECT_CODES = ['D', 'C', '3', 'B']; 
+        const FINAL_PASSWORD = "DC3B";
+
+        function updateMasterCode() {
+            document.getElementById('master-code').innerText = obtainedCodes.join(' ');
+        }
+
+        function unlockNode(nodeId) {
+            if (!unlockedNodes.includes(nodeId)) {
+                unlockedNodes.push(nodeId);
+                const navBtn = document.getElementById(`nav-node-${nodeId}`);
+                const lockIcon = document.getElementById(`lock-${nodeId}`);
+                
+                navBtn.classList.remove('locked-node');
+                lockIcon.classList.remove('fa-lock', 'text-red-400');
+                lockIcon.classList.add('fa-lock-open', 'text-green-400');
+
+                // Decrease threat level
+                const threatBar = document.getElementById('threat-level');
+                const threatText = document.getElementById('threat-text');
+                const threatLevels = ['100%', '75%', '50%', '25%', '0%'];
+                threatBar.style.width = threatLevels[nodeId-1];
+                
+                if(nodeId === 5) {
+                    threatBar.className = "bg-green-500 h-full transition-all duration-1000";
+                    threatText.innerText = "Amenaza: Neutralizada";
+                    threatText.className = "text-xs text-green-400 mt-1 text-right";
+                } else {
+                    threatText.innerText = `Amenaza: ${threatLevels[nodeId-1]}`;
+                }
+            }
+        }
+
+        // Navigation
+        function switchNode(nodeId) {
+            if (!unlockedNodes.includes(nodeId)) {
+                alert("NODO BLOQUEADO. Supera el nodo de datos anterior para poder acceder a este nivel.");
+                return;
+            }
+            document.querySelectorAll('.module-content').forEach(el => el.classList.remove('active'));
+            document.getElementById(`node-${nodeId}`).classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Tabs
+        function switchTab(nodeId, tabName) {
+            const tabs = document.querySelectorAll(`#node-${nodeId} .tab-btn`);
+            tabs.forEach(btn => btn.classList.remove('active', 'border-cyan-500', 'text-cyan-400'));
+            event.currentTarget.classList.add('active', 'border-cyan-500', 'text-cyan-400');
+
+            document.getElementById(`tab-${nodeId}-teoria`).classList.add('hidden');
+            document.getElementById(`tab-${nodeId}-reto`).classList.add('hidden');
+            
+            document.getElementById(`tab-${nodeId}-${tabName}`).classList.remove('hidden');
+        }
+
+        // Check Node 1 (Actos de Habla)
+        function checkNode1() {
+            const q1 = document.getElementById('r1-q1').value;
+            const q2 = document.getElementById('r1-q2').value;
+            const q3 = document.getElementById('r1-q3').value;
+            const fb = document.getElementById('r1-feedback');
+
+            fb.classList.remove('hidden', 'bg-green-900/50', 'text-green-400', 'border-green-500', 'bg-red-900/50', 'text-red-400', 'border-red-500');
+
+            if (q1 === 'directivo' && q2 === 'comisivo' && q3 === 'declarativo') {
+                fb.classList.add('bg-green-900/50', 'text-green-400', 'border-green-500');
+                fb.innerHTML = "> HACKEO EXITOSO. Actos indirectos e intenciones clasificados correctamente. LexiCore retrocede. <br>> Código extraído: <strong class='text-xl text-white'>D</strong> (Directivo).<br>> Nodo 2 Desbloqueado en la interfaz lateral.";
+                obtainedCodes[0] = 'D';
+                updateMasterCode();
+                unlockNode(2);
+                setTimeout(() => switchNode(2), 3500);
+            } else {
+                fb.classList.add('bg-red-900/50', 'text-red-400', 'border-red-500');
+                fb.innerHTML = "> ERROR GRAVE DE CÁLCULO. <br>Recuerda: 1. Pedir agua con una pregunta es un acto Directivo Indirecto. 2. Prometer impuestos es Comisivo. 3. Condenar (teniendo la autoridad) es Declarativo. Reajusta los parámetros.";
+            }
+        }
+
+        // Check Node 2 (Grice)
+        function checkNode2(maxima) {
+            const fb = document.getElementById('r2-feedback');
+            fb.classList.remove('hidden', 'bg-green-900/50', 'text-green-400', 'border-green-500', 'bg-red-900/50', 'text-red-400', 'border-red-500');
+
+            if (maxima === 'calidad') {
+                fb.classList.add('bg-green-900/50', 'text-green-400', 'border-green-500');
+                fb.innerHTML = "> HACKEO EXITOSO. El sujeto ha dicho mentiras científicamente imposibles (levitar, alquimia) para crear una Implicatura irónica de exageración. LexiCore no puede procesarlo. <br>> Código extraído: <strong class='text-xl text-white'>C</strong> (Calidad). <br>> Nodo 3 Desbloqueado.";
+                obtainedCodes[1] = 'C';
+                updateMasterCode();
+                unlockNode(3);
+                setTimeout(() => switchNode(3), 4000);
+            } else {
+                fb.classList.add('bg-red-900/50', 'text-red-400', 'border-red-500');
+                fb.innerHTML = "> ERROR DE INFERENCIA. <br>El Sujeto B NO está cambiando de tema (está respondiendo a lo que se le pregunta, así que no es Relación), está respondiendo con exageraciones y afirmaciones completamente FALSAS y absurdas para generar ironía. ¿Qué máxima obliga a decir siempre la verdad literal?";
+            }
+        }
+
+        // Node 3 Logic (Interactive Text)
+        let selectedWords = [];
+        function toggleWord(element) {
+            if(element.classList.contains('selected')) {
+                element.classList.remove('selected');
+                selectedWords = selectedWords.filter(el => el !== element);
+            } else {
+                if(selectedWords.length >= 3) {
+                    selectedWords[0].classList.remove('selected');
+                    selectedWords.shift();
+                }
+                element.classList.add('selected');
+                selectedWords.push(element);
+            }
+            document.getElementById('word-count').innerText = selectedWords.length;
+        }
+
+        function checkNode3() {
+            const fb = document.getElementById('r3-feedback');
+            fb.classList.remove('hidden', 'bg-green-900/50', 'text-green-400', 'border-green-500', 'bg-red-900/50', 'text-red-400', 'border-red-500');
+
+            if(selectedWords.length !== 3) {
+                fb.classList.add('bg-red-900/50', 'text-red-400', 'border-red-500');
+                fb.innerHTML = "> ERROR TÁCTICO: Debes seleccionar EXACTAMENTE 3 palabras deícticas espaciales en todo el texto.";
+                return;
+            }
+
+            let correctCount = 0;
+            selectedWords.forEach(el => {
+                if(el.dataset.type === 'espacial') correctCount++;
+            });
+
+            if(correctCount === 3) {
+                fb.classList.add('bg-green-900/50', 'text-green-400', 'border-green-500');
+                fb.innerHTML = "> HACKEO EXITOSO. Coordenadas físicas extraídas con precisión militar (esa, allí, aquí). Los distractores temporales, personales y las anáforas han sido evadidos. <br>> Código extraído: <strong class='text-xl text-white'>3</strong>. <br>> Nodo 4 Desbloqueado.";
+                obtainedCodes[2] = '3';
+                updateMasterCode();
+                unlockNode(4);
+                setTimeout(() => switchNode(4), 4500);
+            } else {
+                fb.classList.add('bg-red-900/50', 'text-red-400', 'border-red-500');
+                fb.innerHTML = "> ERROR DE RADAR. <br>Has caído en las trampas. Has seleccionado elementos que son deícticos TEMPORALES (Ayer, Hoy, Ahora, Mañana), PERSONALES (Yo, Tú, Él, Nosotros) o simples ANÁFORAS (los, le). Localiza los 3 que indican LUGAR/DISTANCIA.";
+            }
+        }
+
+        // Check Node 4 (Cortesía)
+        function checkNode4() {
+            const selected = document.querySelector('input[name="cortesia"]:checked');
+            const fb = document.getElementById('r4-feedback');
+            fb.classList.remove('hidden', 'bg-green-900/50', 'text-green-400', 'border-green-500', 'bg-red-900/50', 'text-red-400', 'border-red-500');
+
+            if (!selected) {
+                fb.classList.add('bg-red-900/50', 'text-red-400', 'border-red-500');
+                fb.innerHTML = "> ADVERTENCIA: Debes seleccionar una opción de reconstrucción antes de aplicar el filtro.";
+                return;
+            }
+
+            if (selected.value === 'B') {
+                fb.classList.add('bg-green-900/50', 'text-green-400', 'border-green-500');
+                fb.innerHTML = "> HACKEO EXITOSO. Imagen Negativa del Coordinador salvaguardada mediante el uso de distancia jerárquica ('usted') y una magistral atenuación sintáctica. LexiCore autoriza el envío. <br>> Código extraído: <strong class='text-xl text-white'>B</strong>. <br>> TERMINAL FINAL DE ACCESO DESBLOQUEADA.";
+                obtainedCodes[3] = 'B';
+                updateMasterCode();
+                unlockNode(5);
+                setTimeout(() => switchNode(5), 4500);
+            } else {
+                fb.classList.add('bg-red-900/50', 'text-red-400', 'border-red-500');
+                if (selected.value === 'A') {
+                    fb.innerHTML = "> FILTRO DENEGADO. La Opción A es un desastre. Utilizar un verbo de mandato directo como 'exijo' u 'obedecer' hacia un superior jerárquico es un AAI (Acto Amenazador de la Imagen) inasumible en el mundo real.";
+                } else {
+                    fb.innerHTML = "> FILTRO DENEGADO. La Opción C cruza los límites de la confianza usando la Cortesía Positiva (tuteo, apelativos exagerados como 'queridísimo', diminutivos infantiles) en un entorno estrictamente asimétrico y formal.";
+                }
+            }
+        }
+
+        // Final Terminal Inputs
+        const finalInputs = document.querySelectorAll('#final-code-inputs input');
+        finalInputs.forEach((input, index) => {
+            input.addEventListener('input', function() {
+                this.value = this.value.toUpperCase();
+                if (this.value.length === 1 && index < finalInputs.length - 1) {
+                    finalInputs[index + 1].focus();
+                }
+            });
+            input.addEventListener('keydown', function(e) {
+                if (e.key === 'Backspace' && this.value.length === 0 && index > 0) {
+                    finalInputs[index - 1].focus();
+                }
+            });
+        });
+
+        function checkFinalCode() {
+            let userCode = Array.from(finalInputs).map(i => i.value).join('');
+            const btn = document.getElementById('btn-final');
+
+            if(userCode === FINAL_PASSWORD) {
+                document.getElementById('final-success').classList.remove('hidden');
+                btn.style.display = 'none';
+                finalInputs.forEach(i => {
+                    i.classList.remove('border-purple-600', 'text-purple-400', 'hover:bg-slate-800');
+                    i.classList.add('border-green-500', 'text-green-400', 'bg-green-900/30', 'shadow-[0_0_15px_rgba(34,197,94,0.5)]');
+                    i.disabled = true;
+                });
+                
+                // Final animation scroll
+                setTimeout(() => {
+                    document.getElementById('final-success').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 500);
+
+            } else {
+                btn.innerText = "CÓDIGO RECHAZADO";
+                btn.classList.replace('bg-purple-700', 'bg-red-600');
+                btn.classList.replace('hover:bg-purple-600', 'hover:bg-red-500');
+                btn.classList.replace('border-purple-400', 'border-red-400');
+                
+                finalInputs.forEach(i => {
+                    i.style.transform = "translateY(-5px)";
+                    setTimeout(() => i.style.transform = "translateY(5px)", 100);
+                    setTimeout(() => i.style.transform = "translateY(0)", 200);
+                });
+                
+                setTimeout(() => {
+                    btn.innerText = "EJECUTAR PURGA GENERAL";
+                    btn.classList.replace('bg-red-600', 'bg-purple-700');
+                    btn.classList.replace('hover:bg-red-500', 'hover:bg-purple-600');
+                    btn.classList.replace('border-red-400', 'border-purple-400');
+                }, 1500);
+            }
+        }
+    </script>
+</body>
+</html>
